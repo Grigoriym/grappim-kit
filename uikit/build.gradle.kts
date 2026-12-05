@@ -1,3 +1,5 @@
+@file:OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
+
 import com.vanniktech.maven.publish.JavadocJar
 import com.vanniktech.maven.publish.KotlinMultiplatform
 
@@ -8,6 +10,10 @@ plugins {
     alias(libs.plugins.jetbrains.compose.compiler)
     alias(libs.plugins.vanniktech.publish)
 }
+
+val composeUiTestDep = compose.dependencies.uiTest
+val composeDesktopUiTestJUnit4Dep = compose.dependencies.desktop.uiTestJUnit4
+val composeDesktopCurrentOsDep = compose.dependencies.desktop.currentOs
 
 kotlin {
     jvmToolchain(21)
@@ -40,6 +46,11 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
+        }
+        jvmTest.dependencies {
+            implementation(composeUiTestDep)
+            implementation(composeDesktopUiTestJUnit4Dep)
+            implementation(composeDesktopCurrentOsDep)
         }
     }
 }

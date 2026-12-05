@@ -46,57 +46,74 @@ fun <T> DrawerWidget(
         gesturesEnabled = gesturesEnabled,
         drawerState = drawerState,
         drawerContent = {
-            ModalDrawerSheet(drawerState = drawerState) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp)
-                ) {
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = headerTitle.asString(),
-                        modifier = Modifier.padding(16.dp),
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-                    drawerItems.forEach { drawerItem ->
-                        when (drawerItem) {
-                            is DrawerItem.Group -> {
-                                Text(
-                                    text = drawerItem.label.asString(),
-                                    modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                drawerItem.items.forEach { destination ->
-                                    DrawerDestinationItem(
-                                        item = destination,
-                                        isSelected = currentTopLevelDestination == destination.destination,
-                                        onClick = { onDrawerItemClick(destination.destination) }
-                                    )
-                                }
-                            }
-
-                            is DrawerItem.Destination -> {
-                                DrawerDestinationItem(
-                                    item = drawerItem,
-                                    isSelected = currentTopLevelDestination == drawerItem.destination,
-                                    onClick = { onDrawerItemClick(drawerItem.destination) }
-                                )
-                            }
-
-                            is DrawerItem.Divider -> {
-                                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                            }
-                        }
-                    }
-                }
-            }
+            DrawerSheet(
+                drawerItems = drawerItems,
+                currentTopLevelDestination = currentTopLevelDestination,
+                onDrawerItemClick = onDrawerItemClick,
+                drawerState = drawerState,
+                headerTitle = headerTitle
+            )
         },
         content = content
     )
+}
+
+@Composable
+internal fun <T> DrawerSheet(
+    drawerItems: ImmutableList<DrawerItem<T>>,
+    currentTopLevelDestination: T?,
+    onDrawerItemClick: (T) -> Unit,
+    drawerState: DrawerState,
+    headerTitle: NativeText
+) {
+    ModalDrawerSheet(drawerState = drawerState) {
+        Column(
+            modifier = Modifier
+                .fillMaxHeight()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+        ) {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = headerTitle.asString(),
+                modifier = Modifier.padding(16.dp),
+                style = MaterialTheme.typography.titleLarge
+            )
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+            drawerItems.forEach { drawerItem ->
+                when (drawerItem) {
+                    is DrawerItem.Group -> {
+                        Text(
+                            text = drawerItem.label.asString(),
+                            modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        drawerItem.items.forEach { destination ->
+                            DrawerDestinationItem(
+                                item = destination,
+                                isSelected = currentTopLevelDestination == destination.destination,
+                                onClick = { onDrawerItemClick(destination.destination) }
+                            )
+                        }
+                    }
+
+                    is DrawerItem.Destination -> {
+                        DrawerDestinationItem(
+                            item = drawerItem,
+                            isSelected = currentTopLevelDestination == drawerItem.destination,
+                            onClick = { onDrawerItemClick(drawerItem.destination) }
+                        )
+                    }
+
+                    is DrawerItem.Divider -> {
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable

@@ -427,6 +427,28 @@ windows. Source-compatible, but the rendering depends on which `layoutType` the 
   Visually checked with a throwaway desktop `runDesktopComposeUiTest` capture (900×900 and
   900×500, collapsed/expanded/selected-secondary/legacy `NavigationRail`), not on a device.
 
+**`AdaptiveNavigationWidget` added 2026-12-05, published in `0.1.10`**, requested by TaigaMobileNova
+(`docs/play-adaptive-quality/IMPLEMENTATION_PLAN.md`, Google Play Tier 3 state retention). **An app
+that picks `DrawerWidget` or `NavigationSuiteWidget` in an `if` on the window size class loses its
+content's saved state** (scroll positions, typed text, the Nav3 back stack's `rememberSaveable`s)
+whenever the window crosses the breakpoint: fold/unfold, split-screen or desktop-window resize. On
+Android that change recreates the activity. State is saved under the content's composition position
+in one branch and looked up under its position in the other, so nothing is found. `movableContentOf`
+does not help: it only moves state within one live composition, not across a recreation.
+
+- Use `AdaptiveNavigationWidget(navigationType = ModalDrawer | Rail | None, …)` in place of the
+  branches. It always composes the modal drawer (closed, gestures off outside `ModalDrawer`) and the
+  rail scaffold (rail slot empty outside `Rail`), so the content has one position in every mode.
+  Leaving `ModalDrawer` snaps the drawer closed.
+- Anything that must be composed after the content, such as a drawer-closing back handler, goes
+  inside the content lambda after the app's own content, as before.
+- Covered by `AdaptiveNavigationWidgetTest` (jvmTest: save under each type, restore under each
+  other). Device-checked in TaigaMobileNova on a Pixel 9 Pro Fold AVD: an Epics scroll position and a
+  comment draft survive fold and unfold.
+- A screen inside the content that itself switches layout on window size (for example a Nav3
+  `ListDetailSceneStrategy` going from two panes to one) can still lose state the same way. That is
+  the app's to fix, not this widget's.
+
 ## appupdate (`grappim-kit-appupdate`, `grappim-kit-appupdate-gplay`, `grappim-kit-appupdate-fdroid`)
 
 Extracted 2026-09-09 from wallosmobile's and TaigaMobileNova's near byte-identical

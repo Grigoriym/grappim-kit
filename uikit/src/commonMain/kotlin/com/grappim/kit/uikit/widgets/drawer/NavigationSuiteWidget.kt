@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.heightIn
@@ -84,6 +85,7 @@ fun <T> NavigationSuiteWidget(
 
     if (layoutType.isWideNavigationRail) {
         ExpandableRailScaffold(
+            showRail = true,
             destinations = destinations,
             currentTopLevelDestination = currentTopLevelDestination,
             onDrawerItemClick = onDrawerItemClick,
@@ -117,9 +119,13 @@ fun <T> NavigationSuiteWidget(
  * Mirrors what [NavigationSuiteScaffold]'s default override does (Surface + [NavigationSuiteScaffoldLayout]
  * + start-inset consumption), but supplies its own [WideNavigationRail]: the scaffold's built-in one has
  * no hoisted [WideNavigationRailState], so its header can't expand/collapse it.
+ *
+ * [showRail] `false` leaves the rail slot empty and [content] full width. [content] sits at the same
+ * composition position either way, so its saved state survives the rail appearing or disappearing.
  */
 @Composable
-private fun <T> ExpandableRailScaffold(
+internal fun <T> ExpandableRailScaffold(
+    showRail: Boolean,
     destinations: List<DrawerItem.Destination<T>>,
     currentTopLevelDestination: T?,
     onDrawerItemClick: (T) -> Unit,
@@ -147,21 +153,20 @@ private fun <T> ExpandableRailScaffold(
         NavigationSuiteScaffoldLayout(
             navigationSuiteType = layoutType,
             navigationSuite = {
-                ExpandableRail(
-                    destinations = destinations,
-                    currentTopLevelDestination = currentTopLevelDestination,
-                    onDrawerItemClick = onDrawerItemClick,
-                    railState = railState,
-                    expandRailContentDescription = expandRailContentDescription,
-                    collapseRailContentDescription = collapseRailContentDescription
-                )
+                if (showRail) {
+                    ExpandableRail(
+                        destinations = destinations,
+                        currentTopLevelDestination = currentTopLevelDestination,
+                        onDrawerItemClick = onDrawerItemClick,
+                        railState = railState,
+                        expandRailContentDescription = expandRailContentDescription,
+                        collapseRailContentDescription = collapseRailContentDescription
+                    )
+                }
             },
             content = {
-                Box(
-                    Modifier.consumeWindowInsets(
-                        WideNavigationRailDefaults.windowInsets.only(WindowInsetsSides.Start)
-                    )
-                ) {
+                val railInsets = WideNavigationRailDefaults.windowInsets.only(WindowInsetsSides.Start)
+                Box(Modifier.consumeWindowInsets(if (showRail) railInsets else WindowInsets(0))) {
                     content()
                 }
             }
