@@ -140,6 +140,34 @@ divergence over wallosmobile/wayprint's narrower identical version — see
   version that ships this fix should smoke-test its own logout→login flow on device before
   relying on it**, same as any other `grappim-kit` swap.
 
+- **Fixed 2026-12-05 in `0.1.11` (found by TaigaMobileNova on device with `0.1.10`): every
+  screen lost its `ViewModel` and `rememberSaveable` state on the first activity recreation
+  (rotation, fold, split-screen resize) or process death after any `resetTo()`.** The fix
+  above kept `resetGeneration` in a plain, unsaved `mutableIntStateOf`, so it came back as 0
+  after a recreation while the state had been saved under the bumped value. Both decorators
+  key their state by the composite key hash under that `key()`, so a different value meant a
+  new, empty `ViewModelStore` holder and `SaveableStateHolder`. The old holder was never
+  cleared either, so its `ViewModel`s leaked until the activity finished. An app that calls
+  `resetTo()` at every launch (TaigaMobileNova does) hit this on the first rotation of every
+  session; later recreations (0→0) kept state, so it looked intermittent.
+  `rememberNavigationState` now saves the counter. A second bug was fixed with it: `toEntries`'s
+  `key()` only recreated the decorators, not the content of an entry still on screen across
+  the `resetTo()` (the content composes where `NavDisplay` calls `Content()`). That entry kept
+  its `rememberSaveable` state through the reset, and stayed registered with the discarded
+  `SaveableStateHolder`, so the next recreation lost it even with the counter saved. An
+  outermost decorator now keys each entry's content by the generation too.
+  This module now has JVM Compose tests (`NavigationStateRestoreTest`) that drive
+  `rememberNavigationState` + `toEntries` through a save/restore. They also cover the reset
+  itself, which closes the "not verified end-to-end" gap noted above.
+  **When writing such a test:** `rememberViewModelStoreProvider` only keeps its stores across
+  a disposal if `LocalLifecycleOwner`'s lifecycle is already `DESTROYED` (how it tells a
+  recreation from the screen going away). A test harness that recreates under the default
+  RESUMED lifecycle clears every store and reports a false failure. Move a stand-in activity
+  lifecycle to `DESTROYED` before disposing, as the test does.
+  Nothing to change in a consuming app: `NavigationState`'s public constructor is unchanged.
+  A `NavigationState` built by hand rather than through `rememberNavigationState` still has an
+  unsaved counter.
+
 ## uikit (`grappim-kit-uikit`)
 
 Reconciled from `wallosmobile`'s/`TaigaMobileNova`'s `uikit` theme scaffolding and top-bar

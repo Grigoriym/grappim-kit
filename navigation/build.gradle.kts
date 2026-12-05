@@ -1,3 +1,5 @@
+@file:OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
+
 import com.vanniktech.maven.publish.JavadocJar
 import com.vanniktech.maven.publish.KotlinMultiplatform
 
@@ -6,8 +8,14 @@ plugins {
     alias(libs.plugins.android.kotlin.multiplatform.library)
     alias(libs.plugins.jetbrains.compose)
     alias(libs.plugins.jetbrains.compose.compiler)
+    // Only for the test routes' @Serializable (rememberNavBackStack saves the stacks).
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.vanniktech.publish)
 }
+
+val composeUiTestDep = compose.dependencies.uiTest
+val composeDesktopUiTestJUnit4Dep = compose.dependencies.desktop.uiTestJUnit4
+val composeDesktopCurrentOsDep = compose.dependencies.desktop.currentOs
 
 kotlin {
     jvmToolchain(21)
@@ -33,6 +41,14 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
+        }
+        jvmTest.dependencies {
+            implementation(libs.jetbrains.compose.foundation)
+            implementation(libs.jetbrains.lifecycle.viewmodel.compose)
+            implementation(libs.jetbrains.lifecycle.runtime.compose)
+            implementation(composeUiTestDep)
+            implementation(composeDesktopUiTestJUnit4Dep)
+            implementation(composeDesktopCurrentOsDep)
         }
     }
 }
